@@ -12,11 +12,19 @@ module KnifeTpmBootstrap
     end
 
     def config_content
-      super + <<~RUBY
+      super.gsub("/etc/chef", "/etc/cinc") + <<~RUBY
         client_key "/etc/cinc/client.pub.pem"
         ssh_agent_signing true
         ENV["SSH_AUTH_SOCK"] ||= "/run/chef-tpm/agent.sock"
       RUBY
+    end
+
+    def client_d
+      super.gsub("/etc/chef", "/etc/cinc")
+    end
+
+    def trusted_certs
+      super.gsub("/etc/chef", "/etc/cinc")
     end
 
     def validation_key

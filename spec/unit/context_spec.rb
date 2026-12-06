@@ -1,4 +1,5 @@
 require "spec_helper"
+require "tmpdir"
 require "chef/knife/core/bootstrap_context"
 require "chef/knife/bootstrap_tpm/context"
 
@@ -36,5 +37,35 @@ RSpec.describe KnifeTpmBootstrap::Context do
   it "defaults the install to Cinc" do
     expect(context.config[:bootstrap_url]).to eq("https://omnitruck.cinc.sh/install.sh")
     expect(context.config[:bootstrap_product]).to eq("cinc")
+  end
+
+  describe "Cinc paths for optional features" do
+    it "points the data bag secret at /etc/cinc" do
+      context = described_class.new(config, [], chef_config, "s3cret", pem)
+
+      expect(context.config_content)
+        .to include('encrypted_data_bag_secret "/etc/cinc/encrypted_data_bag_secret"')
+      expect(context.config_content).not_to include("/etc/chef")
+    end
+
+    it "points trusted certs at /etc/cinc" do
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "root.crt"), "CERT\n")
+        context = described_class.new(config, [], chef_config.merge(trusted_certs_dir: dir), nil, pem)
+
+        expect(context.config_content).to include('trusted_certs_dir "/etc/cinc/trusted_certs"')
+        expect(context.config_content).not_to include("/etc/chef")
+      end
+    end
+
+    it "writes client.d files under /etc/cinc" do
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "extra.rb"), "log_level :info\n")
+        context = described_class.new(config, [], chef_config.merge(client_d_dir: dir), nil, pem)
+
+        expect(context.client_d).to include("cat > /etc/cinc/client.d/extra.rb")
+        expect(context.client_d).not_to include("/etc/chef")
+      end
+    end
   end
 end
