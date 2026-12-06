@@ -28,9 +28,6 @@ RSpec.describe KnifeTpmBootstrap::Hooks do
     allow(rest).to receive(:get).and_raise(
       Net::HTTPClientException.new("404", OpenStruct.new(code: "404"))
     )
-    # Default permission for the client POST; examples that assert the exact
-    # payload (or forbid the POST) set their own expectation on top of it.
-    allow(rest).to receive(:post)
   end
 
   it "creates the client with a public key and skips node creation" do
@@ -42,6 +39,7 @@ RSpec.describe KnifeTpmBootstrap::Hooks do
   end
 
   it "uses the TPM context and Cinc template" do
+    expect(rest).to receive(:post).with("clients", { name: "web1", public_key: pem })
     bootstrap.register_client
     expect(bootstrap.bootstrap_context).to be_a(KnifeTpmBootstrap::Context)
     expect(bootstrap.bootstrap_context.tpm_public_key).to eq(pem)
@@ -85,6 +83,7 @@ RSpec.describe KnifeTpmBootstrap::Hooks do
     allow(rest).to receive(:get).with("clients/web1").and_raise(
       Net::HTTPClientException.new("404", OpenStruct.new(code: "404"))
     )
+    expect(rest).to receive(:post).with("clients", { name: "web1", public_key: pem })
     bootstrap.register_client
   end
 
