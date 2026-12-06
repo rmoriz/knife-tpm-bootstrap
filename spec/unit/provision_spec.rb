@@ -32,6 +32,12 @@ RSpec.describe KnifeTpmBootstrap::Provision do
       expect(script).to include("/etc/cinc/client.pem")
       expect(script).to include("refusing to replace an existing identity")
     end
+
+    it "refuses a non-HTTPS agent download URL" do
+      expect(script).to include(
+        'case "$url" in https://*) ;; *) fail "refusing non-HTTPS agent URL: $url" ;; esac'
+      )
+    end
   end
 
   describe ".parse_public_key" do

@@ -84,6 +84,8 @@ install_agent_binaries() {
     url="$AGENT_URL_BASE/v$TPM_AGENT_VERSION/ssh-tpm-agent-v$TPM_AGENT_VERSION-linux-$arch.tar.gz"
   fi
 
+  case "$url" in https://*) ;; *) fail "refusing non-HTTPS agent URL: $url" ;; esac
+
   case "$arch" in
     amd64) sha256="$TPM_AGENT_SHA256_AMD64" ;;
     arm64) sha256="$TPM_AGENT_SHA256_ARM64" ;;
@@ -96,7 +98,8 @@ install_agent_binaries() {
   unpack_dir="$(mktemp -d)" || fail "mktemp -d failed"
 
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL -o "$tarball" "$url" || fail "download failed: $url"
+    curl -fsSL --proto '=https' --proto-redir '=https' -o "$tarball" "$url" \
+      || fail "download failed: $url"
   else
     wget -q -O "$tarball" "$url" || fail "download failed: $url"
   fi

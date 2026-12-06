@@ -109,8 +109,9 @@ Phase A runs over the existing knife connection, before `POST /clients`:
 1. Preflight: root, Debian, systemd, `/dev/tpmrm0`, `ssh-keygen`, and
    `amd64`/`arm64`. Any mismatch aborts.
 2. Install `ssh-tpm-agent` v0.9.0 from the pinned release tarball (or keep an
-   existing installation). Downloads are HTTPS-only and verified against the
-   pinned SHA-256; the mirror URL and hashes are overridable.
+   existing installation). Phase A refuses any non-HTTPS download URL,
+   including an overridden mirror, and verifies the tarball against the pinned
+   SHA-256; the mirror URL and hashes are overridable.
 3. Write and enable `chef-tpm-agent.socket` and `chef-tpm-agent.service`.
 4. Create `/var/lib/chef-tpm` (`0700`) and generate a TPM-sealed RSA-2048 key at
    `/var/lib/chef-tpm/client.tpm` if absent; reuse it otherwise.
@@ -150,8 +151,8 @@ The bootstrap aborts (non-zero, no fallback to a file key) when:
   rejects an `X-Ops-Sign` 1.3 request;
 - the node is not Debian, has no systemd, has no `/dev/tpmrm0`, lacks
   `ssh-keygen`, or runs an architecture other than `amd64`/`arm64`;
-- the tarball download fails, its SHA-256 does not match, or a binary is missing
-  from the archive;
+- the tarball download fails, its URL is not HTTPS, its SHA-256 does not match,
+  or a binary is missing from the archive;
 - `--tpm-no-install` is set but the agent binaries are absent;
 - `/etc/cinc/client.pem` already exists on the node;
 - the client POST is rejected, for example because the knife user lacks
