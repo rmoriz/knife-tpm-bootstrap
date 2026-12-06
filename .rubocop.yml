@@ -1,0 +1,17 @@
+AllCops:
+  TargetRubyVersion: 3.1
+
+Metrics:
+  Enabled: false
+
+Layout/ArgumentAlignment:
+  Enabled: false
+
+Style/Documentation:
+  Enabled: false
+
+Style/FrozenStringLiteralComment:
+  Enabled: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
