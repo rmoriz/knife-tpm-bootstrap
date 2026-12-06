@@ -11,6 +11,6 @@ Gem::Specification.new do |s|
   s.required_ruby_version = ">= 3.1"
   s.files = Dir["lib/**/*", "LICENSE", "README.md"]
   s.require_paths = ["lib"]
-  s.add_dependency "chef", ">= 19.1"
-  s.add_dependency "knife", ">= 19.0"
+  s.add_dependency "chef", "~> 19.1"
+  s.add_dependency "knife", "~> 19.0"
 end
