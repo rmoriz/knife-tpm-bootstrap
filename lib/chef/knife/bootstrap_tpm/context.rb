@@ -12,7 +12,10 @@ module KnifeTpmBootstrap
     end
 
     def config_content
-      super.gsub("/etc/chef", "/etc/cinc") + <<~RUBY
+      inherited = super.gsub("/etc/chef", "/etc/cinc").gsub("/var/chef", "/var/cinc")
+      inherited = inherited.lines.grep_v(/\A\s*chef_license\b/).join
+
+      inherited + <<~RUBY
         client_key "/etc/cinc/client.pub.pem"
         ssh_agent_signing true
         ENV["SSH_AUTH_SOCK"] ||= "/run/chef-tpm/agent.sock"

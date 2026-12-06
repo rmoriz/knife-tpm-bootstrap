@@ -67,5 +67,19 @@ RSpec.describe KnifeTpmBootstrap::Context do
         expect(context.client_d).not_to include("/etc/chef")
       end
     end
+
+    it "strips license acceptance and moves /var/chef paths to /var/cinc" do
+      licensed_config = chef_config.merge(
+        chef_license: "accept",
+        unix_bootstrap_file_cache_path: "/var/chef/cache",
+        unix_bootstrap_file_backup_path: "/var/chef/backup"
+      )
+      context = described_class.new(config, [], licensed_config, nil, pem)
+
+      expect(context.config_content).not_to include("chef_license")
+      expect(context.config_content).not_to include("/var/chef")
+      expect(context.config_content).to include('file_cache_path "/var/cinc/cache"')
+      expect(context.config_content).to include('file_backup_path "/var/cinc/backup"')
+    end
   end
 end
