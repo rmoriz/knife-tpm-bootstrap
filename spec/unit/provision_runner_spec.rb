@@ -13,7 +13,9 @@ RSpec.describe KnifeTpmBootstrap::Provision do
   subject(:runner) { described_class.new(bootstrap) }
 
   it "uploads, runs with sudo, parses and cleans up" do
-    expect(connection).to receive(:upload!).with(instance_of(StringIO), /knife-tpm-provision.*\.sh/)
+    expect(connection).to receive(:upload_file_content!)
+      .with(a_string_starting_with("TPM_AGENT_VERSION=").and(include("MWC-TPM-PUBKEY")),
+        %r{/tmp/knife-tpm-provision.*\.sh})
     expect(connection).to receive(:run_command).with(%r{sudo -n sh /tmp/knife-tpm-provision})
                                                .and_return(result)
     expect(connection).to receive(:del_file!).with(/knife-tpm-provision/)
@@ -22,7 +24,7 @@ RSpec.describe KnifeTpmBootstrap::Provision do
   end
 
   it "raises with stderr when the remote script fails" do
-    allow(connection).to receive(:upload!)
+    allow(connection).to receive(:upload_file_content!)
     allow(connection).to receive(:run_command)
       .and_return(double("Train result", exit_status: 1, stdout: "", stderr: "ERROR: no tpm"))
     expect(connection).to receive(:del_file!)
@@ -32,7 +34,7 @@ RSpec.describe KnifeTpmBootstrap::Provision do
 
   it "does not use sudo when disabled" do
     config[:use_sudo] = false
-    expect(connection).to receive(:upload!)
+    expect(connection).to receive(:upload_file_content!)
     expect(connection).not_to receive(:run_command).with(/sudo/)
     expect(connection).to receive(:run_command).with(%r{sh /tmp/knife-tpm-provision}).and_return(result)
     expect(connection).to receive(:del_file!)

@@ -1,7 +1,6 @@
 require "base64"
 require "openssl"
 require "securerandom"
-require "stringio"
 
 module KnifeTpmBootstrap
   class Error < StandardError; end
@@ -47,7 +46,7 @@ module KnifeTpmBootstrap
 
     def run
       remote = "/tmp/knife-tpm-provision-#{SecureRandom.hex(6)}.sh"
-      upload(remote)
+      @bootstrap.connection.upload_file_content!(script, remote)
       result = @bootstrap.connection.run_command(command(remote))
       raise Error, "TPM provisioning failed on the node: #{result.stderr.strip}" unless result.exit_status.zero?
 
@@ -57,17 +56,6 @@ module KnifeTpmBootstrap
     end
 
     private
-
-    # Bootstrap#connection is a TrainConnector, which uploads in-memory content
-    # through upload_file_content!. Keep the raw-Train upload! form as a fallback.
-    def upload(remote)
-      connection = @bootstrap.connection
-      if connection.respond_to?(:upload_file_content!)
-        connection.upload_file_content!(script, remote)
-      else
-        connection.upload!(StringIO.new(script), remote)
-      end
-    end
 
     # The rendered header precedes the script's shebang, so run it through sh.
     def command(remote)
