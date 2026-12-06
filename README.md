@@ -185,18 +185,54 @@ removed; deleting it does not affect a conventionally bootstrapped client.
 
 ## Acceptance
 
-`script/acceptance.sh` is a manual, environment-gated check against a real node
-registered with a running server. It is not part of CI. It skips unless
-explicitly enabled:
+Two manual, environment-gated scripts exercise the plugin against a real node.
+Neither is part of CI; both skip unless explicitly enabled.
+
+`script/acceptance.sh` is the short smoke test. It bootstraps the node, then
+asserts that `/etc/cinc/client.pem` is absent, the agent socket exists,
+`ssh-add -l` works over it, and `knife node show` returns the node:
 
 ```sh
 TPM_ACCEPTANCE=1 TPM_HOST=node01.example.com TPM_NODE=node01 \
   TPM_RUN_LIST='recipe[base]' script/acceptance.sh
 ```
 
-It bootstraps the node, then asserts that `/etc/cinc/client.pem` is absent, the
-agent socket exists, `ssh-add -l` works over it, and `knife node show` returns
-the node.
+`script/e2e-tpm.sh` is the full end-to-end harness. It builds a temporary knife
+config (mode `0600`) for `TPM_E2E_USER`/`TPM_E2E_USER_KEY`, runs
+`knife bootstrap --tpm-agent`, and then checks on the node that
+`/etc/cinc/client.pem` is absent, `/etc/cinc/client.pub.pem` and
+`/etc/cinc/client.rb` exist, `ssh-add -l` lists a key over
+`/run/chef-tpm/agent.sock`, and `cinc-client -v` reports Cinc 19. It then runs
+`knife node show`, restarts `chef-tpm-agent.service`, and runs `cinc-client` a
+second time to prove that the TPM key still authenticates after an agent
+restart. On failure it prints the bootstrap output and the last 100
+`chef-tpm-agent` journal lines; an exit trap removes the temporary config. The
+operator key is referenced by the config and never copied or printed.
+
+Prerequisites:
+
+- a running Microwave (or other Chef Infra Server API) with an organization and
+  a knife user allowed to create clients;
+- a fresh Debian 12/13 node with TPM 2.0, SSH and passwordless `sudo`;
+- the operator's private key readable on the workstation.
+
+```sh
+TPM_E2E=1 \
+  TPM_E2E_HOST=node01.example.com \
+  TPM_E2E_NODE=node01 \
+  TPM_E2E_SERVER_URL=https://chef.example.com \
+  TPM_E2E_ORG=test \
+  TPM_E2E_USER=operator \
+  TPM_E2E_USER_KEY="$HOME/.chef/operator.pem" \
+  script/e2e-tpm.sh
+```
+
+`TPM_E2E_SERVER_URL` is the base URL; `/organizations/$TPM_E2E_ORG` is appended
+unless it is already present. Optional variables are `TPM_E2E_SSH_USER`,
+`TPM_E2E_SSH_KEY`, `TPM_E2E_SSH_PORT`, `TPM_E2E_RUN_LIST` (no run list is
+passed when empty), and `TPM_E2E_SSL_VERIFY_MODE=none` for a test server with an
+untrusted certificate. The harness exits 0 with `TPM E2E: PASS` and non-zero
+otherwise; without `TPM_E2E=1` it prints `SKIP` and exits 0.
 
 ## Development
 
@@ -217,6 +253,7 @@ bundle exec rubocop lib spec
 - `lib/chef/knife/bootstrap_tpm/tpm-provision.sh` — node-side phase A
 - `lib/chef/knife/bootstrap/chef-full-cinc.erb` — vendored Cinc template
 - `spec/` — unit specs with a fake Train connection
+- `script/acceptance.sh`, `script/e2e-tpm.sh` — manual, environment-gated checks
 - `docs/2026-12-06-design.md` — design and rationale
 
 ## Context
