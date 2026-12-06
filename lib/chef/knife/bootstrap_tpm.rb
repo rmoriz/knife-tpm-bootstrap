@@ -2,6 +2,7 @@ require "chef/knife/bootstrap"
 require_relative "bootstrap_tpm/version"
 require_relative "bootstrap_tpm/hooks"
 require_relative "bootstrap_tpm/context"
+require_relative "bootstrap_tpm/provision"
 
 module KnifeTpmBootstrap
   def self.install!
